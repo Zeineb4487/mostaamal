@@ -6,21 +6,29 @@
 <title>Mostaamal | Marché d'occasion</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;font-family:system-ui,Arial,sans-serif;background:#f4f6f5;color:#17231e}
-header{background:#0f766e;padding:12px 16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-header h1{color:#fff;margin:0;margin-right:auto;font-size:22px;cursor:pointer}
-button,.btn{font:inherit;border:0;border-radius:8px;padding:9px 14px;background:#0f766e;color:#fff;cursor:pointer;text-decoration:none;display:inline-block}
-header button{background:#fff;color:#0f766e}
+body{margin:0;font-family:system-ui,"Segoe UI",Arial,sans-serif;background:#f6f7f4;color:#17231e}
+header{background:#fff;padding:12px 16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;box-shadow:0 1px 8px #0001;position:sticky;top:0}
+header h1{margin:0;margin-right:auto;font-size:22px;color:#0f766e;cursor:pointer}
+#nav{display:flex;flex-wrap:wrap;gap:8px}
+button,.btn{font:inherit;font-weight:600;border:0;border-radius:99px;padding:10px 18px;background:#0f766e;color:#fff;cursor:pointer;text-decoration:none;display:inline-block}
+button:hover,.btn:hover{filter:brightness(1.1)}
+.light{background:#e6f2ef;color:#0f766e}
+.danger{background:#fdecec;color:#b91c1c}
 main{max-width:1000px;margin:auto;padding:16px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
-.card,form,.box{background:#fff;border-radius:12px;padding:12px;box-shadow:0 1px 4px #0002}
-.card{cursor:pointer}
-.card img,.noimg{width:100%;height:170px;object-fit:cover;border-radius:8px;background:#e5e7eb;display:block}
-.box img{width:100%;max-height:420px;object-fit:contain}
-.price{color:#0f766e;font-weight:bold}
-form,.box{max-width:520px;margin:auto}
-input,textarea{width:100%;font:inherit;padding:10px;margin:6px 0 12px;border:1px solid #ccc;border-radius:8px}
-.danger{background:#b91c1c}
+.hero{background:linear-gradient(135deg,#0f766e,#14b8a6);color:#fff;border-radius:20px;padding:32px 24px;margin-bottom:24px}
+.hero h2{margin:0 0 8px;font-size:28px}
+.hero p{margin:0;opacity:.9}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:18px}
+.card{background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 2px 10px #0000000f;cursor:pointer;transition:.2s}
+.card:hover{transform:translateY(-4px);box-shadow:0 10px 24px #0000001f}
+.photo{width:100%;height:180px;object-fit:cover;display:flex;align-items:center;justify-content:center;font-size:48px;background:#e6f2ef}
+.card div.info{padding:12px 14px}
+.card h3{margin:0 0 6px;font-size:17px}
+.price{color:#0f766e;font-weight:800;font-size:18px}
+form,.box{background:#fff;border-radius:20px;padding:22px;max-width:480px;margin:auto;box-shadow:0 4px 20px #00000012}
+.box img{width:100%;max-height:380px;object-fit:contain;border-radius:12px}
+input,textarea{width:100%;font:inherit;padding:12px;margin:6px 0 10px;border:1px solid #d6ddd9;border-radius:12px}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 </style>
 </head>
 <body>
@@ -32,9 +40,8 @@ input,textarea{width:100%;font:inherit;padding:10px;margin:6px 0 12px;border:1px
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-// Mettez ici vos informations Supabase
-const SUPABASE_URL = "PASTE_PROJECT_URL";
-const SUPABASE_KEY = "PASTE_PUBLISHABLE_KEY";
+const SUPABASE_URL = "https://dofpdfidjihbnkqohjph.supabase.co";
+const SUPABASE_KEY = "sb_publishable_uuvtu4FPtm7kjBF9bzvbeg_towHr0vL";
 
 const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const app = document.getElementById("app");
@@ -46,9 +53,9 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c =>
 function nav() {
   document.getElementById("nav").innerHTML = user
     ? `<button onclick="addForm()">+ Vendre</button>
-       <button onclick="home(true)">Mes annonces</button>
-       <button onclick="logout()">Déconnexion</button>`
-    : `<button onclick="authForm()">Connexion / Inscription</button>`;
+       <button class="light" onclick="home(true)">Mes annonces</button>
+       <button class="light" onclick="logout()">Déconnexion</button>`
+    : `<button onclick="authForm()">Connexion</button>`;
 }
 
 async function home(mine = false) {
@@ -57,12 +64,17 @@ async function home(mine = false) {
   const { data, error } = await q;
   if (error) return app.textContent = error.message;
   items = data;
-  app.innerHTML = `<h2>${mine ? "Mes annonces" : "Produits à vendre"}</h2>
+  app.innerHTML = `
+  ${mine ? "<h2>Mes annonces</h2>" : `<div class="hero">
+    <h2>Donnez une seconde vie à vos objets</h2>
+    <p>Achetez et vendez d'occasion, simplement, en Mauritanie.</p></div>`}
   <div class="grid">${data.map(p => `
     <div class="card" onclick="details('${p.id}')">
-      ${p.image_url ? `<img src="${esc(p.image_url)}" alt="">` : `<div class="noimg"></div>`}
-      <h3>${esc(p.title)}</h3>
-      <div class="price">${esc(p.price)} MRU</div>
+      ${p.image_url ? `<img class="photo" src="${esc(p.image_url)}" alt="">` : `<div class="photo">📦</div>`}
+      <div class="info">
+        <h3>${esc(p.title)}</h3>
+        <div class="price">${esc(p.price)} MRU</div>
+      </div>
     </div>`).join("") || "<p>Aucun produit pour le moment.</p>"}</div>`;
 }
 
@@ -76,27 +88,32 @@ function details(id) {
     <p class="price">${esc(p.price)} MRU</p>
     <p>${esc(p.description)}</p>
     <p>Téléphone du vendeur : <b>${esc(p.phone)}</b></p>
-    <a class="btn" href="tel:${tel}">Appeler</a>
-    <a class="btn" href="https://wa.me/${wa}" target="_blank">WhatsApp</a>
-    ${user && user.id === p.user_id ? `
-      <button onclick="editPrice('${p.id}')">Modifier le prix</button>
-      <button class="danger" onclick="removeItem('${p.id}')">Supprimer</button>` : ""}
+    <div class="actions">
+      <a class="btn" href="https://wa.me/${wa}" target="_blank">WhatsApp</a>
+      <a class="btn light" href="tel:${tel}">Appeler</a>
+      <button class="light" onclick="home()">Retour</button>
+      ${user && user.id === p.user_id ? `
+        <button class="light" onclick="editPrice('${p.id}')">Modifier le prix</button>
+        <button class="danger" onclick="removeItem('${p.id}')">Supprimer</button>` : ""}
+    </div>
   </div>`;
 }
 
 function authForm() {
   app.innerHTML = `<form onsubmit="return false">
-    <h2>Connexion / Inscription</h2>
+    <h2>Bienvenue 👋</h2>
     <input id="email" type="email" placeholder="Adresse e-mail">
     <input id="pass" type="password" placeholder="Mot de passe (6 caractères minimum)">
-    <button onclick="auth('in')">Se connecter</button>
-    <button onclick="auth('up')">Créer un compte</button>
+    <div class="actions">
+      <button onclick="auth('in')">Se connecter</button>
+      <button class="light" onclick="auth('up')">Créer un compte</button>
+    </div>
   </form>`;
 }
 
 async function auth(mode) {
   const creds = {
-    email: document.getElementById("email").value,
+    email: document.getElementById("email").value.trim(),
     password: document.getElementById("pass").value
   };
   const { data, error } = mode === "up"
@@ -116,7 +133,7 @@ function addForm() {
   app.innerHTML = `<form onsubmit="publish(event)">
     <h2>Vendre un produit</h2>
     <input name="title" placeholder="Nom du produit" required>
-    <textarea name="description" placeholder="Description" required></textarea>
+    <textarea name="description" rows="3" placeholder="Description" required></textarea>
     <input name="price" type="number" min="0" placeholder="Prix (MRU)" required>
     <input name="phone" type="tel" placeholder="Numéro de téléphone" required>
     <input name="image" type="file" accept="image/*">
@@ -129,7 +146,44 @@ async function publish(e) {
   const form = e.target, btn = form.querySelector("button");
   const f = new FormData(form);
   btn.disabled = true;
+  btn.textContent = "Publication...";
+  const fail = msg => { btn.disabled = false; btn.textContent = "Publier"; alert(msg); };
   let image_url = null;
   const file = f.get("image");
   if (file && file.size) {
     const path = `${user.id}/${Date.now()}.${file.name.split(".").pop()}`;
+    const { error } = await db.storage.from("product-images").upload(path, file);
+    if (error) return fail(error.message);
+    image_url = db.storage.from("product-images").getPublicUrl(path).data.publicUrl;
+  }
+  const { error } = await db.from("products").insert({
+    title: f.get("title"), description: f.get("description"),
+    price: f.get("price"), phone: f.get("phone"), image_url
+  });
+  if (error) return fail(error.message);
+  home();
+}
+
+async function editPrice(id) {
+  const price = prompt("Nouveau prix :");
+  if (!price) return;
+  const { error } = await db.from("products").update({ price }).eq("id", id);
+  if (error) return alert(error.message);
+  home(true);
+}
+
+async function removeItem(id) {
+  if (!confirm("Supprimer cette annonce ?")) return;
+  const { error } = await db.from("products").delete().eq("id", id);
+  if (error) return alert(error.message);
+  home(true);
+}
+
+(async () => {
+  const { data } = await db.auth.getSession();
+  user = data.session?.user ?? null;
+  nav(); home();
+})();
+</script>
+</body>
+</html>
