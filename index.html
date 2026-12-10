@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mostaamal | Marché d'occasion</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,Arial,sans-serif;background:#f4f6f5;color:#17231e}
+header{background:#0f766e;padding:12px 16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+header h1{color:#fff;margin:0;margin-right:auto;font-size:22px;cursor:pointer}
+button,.btn{font:inherit;border:0;border-radius:8px;padding:9px 14px;background:#0f766e;color:#fff;cursor:pointer;text-decoration:none;display:inline-block}
+header button{background:#fff;color:#0f766e}
+main{max-width:1000px;margin:auto;padding:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
+.card,form,.box{background:#fff;border-radius:12px;padding:12px;box-shadow:0 1px 4px #0002}
+.card{cursor:pointer}
+.card img,.noimg{width:100%;height:170px;object-fit:cover;border-radius:8px;background:#e5e7eb;display:block}
+.box img{width:100%;max-height:420px;object-fit:contain}
+.price{color:#0f766e;font-weight:bold}
+form,.box{max-width:520px;margin:auto}
+input,textarea{width:100%;font:inherit;padding:10px;margin:6px 0 12px;border:1px solid #ccc;border-radius:8px}
+.danger{background:#b91c1c}
+</style>
+</head>
+<body>
+<header>
+  <h1 onclick="home()">♻️ Mostaamal</h1>
+  <span id="nav"></span>
+</header>
+<main id="app">Chargement...</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+// Mettez ici vos informations Supabase
+const SUPABASE_URL = "PASTE_PROJECT_URL";
+const SUPABASE_KEY = "PASTE_PUBLISHABLE_KEY";
+
+const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const app = document.getElementById("app");
+let user = null, items = [];
+
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c =>
+  ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function nav() {
+  document.getElementById("nav").innerHTML = user
+    ? `<button onclick="addForm()">+ Vendre</button>
+       <button onclick="home(true)">Mes annonces</button>
+       <button onclick="logout()">Déconnexion</button>`
+    : `<button onclick="authForm()">Connexion / Inscription</button>`;
+}
+
+async function home(mine = false) {
+  let q = db.from("products").select("*").order("created_at", { ascending: false });
+  if (mine) q = q.eq("user_id", user.id);
+  const { data, error } = await q;
+  if (error) return app.textContent = error.message;
+  items = data;
+  app.innerHTML = `<h2>${mine ? "Mes annonces" : "Produits à vendre"}</h2>
+  <div class="grid">${data.map(p => `
+    <div class="card" onclick="details('${p.id}')">
+      ${p.image_url ? `<img src="${esc(p.image_url)}" alt="">` : `<div class="noimg"></div>`}
+      <h3>${esc(p.title)}</h3>
+      <div class="price">${esc(p.price)} MRU</div>
+    </div>`).join("") || "<p>Aucun produit pour le moment.</p>"}</div>`;
+}
+
+function details(id) {
+  const p = items.find(x => x.id === id);
+  const tel = p.phone.replace(/\D/g, "");
+  const wa = tel.length === 8 ? "222" + tel : tel;
+  app.innerHTML = `<div class="box">
+    ${p.image_url ? `<img src="${esc(p.image_url)}" alt="">` : ""}
+    <h2>${esc(p.title)}</h2>
+    <p class="price">${esc(p.price)} MRU</p>
+    <p>${esc(p.description)}</p>
+    <p>Téléphone du vendeur : <b>${esc(p.phone)}</b></p>
+    <a class="btn" href="tel:${tel}">Appeler</a>
+    <a class="btn" href="https://wa.me/${wa}" target="_blank">WhatsApp</a>
+    ${user && user.id === p.user_id ? `
+      <button onclick="editPrice('${p.id}')">Modifier le prix</button>
+      <button class="danger" onclick="removeItem('${p.id}')">Supprimer</button>` : ""}
+  </div>`;
+}
+
+function authForm() {
+  app.innerHTML = `<form onsubmit="return false">
+    <h2>Connexion / Inscription</h2>
+    <input id="email" type="email" placeholder="Adresse e-mail">
+    <input id="pass" type="password" placeholder="Mot de passe (6 caractères minimum)">
+    <button onclick="auth('in')">Se connecter</button>
+    <button onclick="auth('up')">Créer un compte</button>
+  </form>`;
+}
+
+async function auth(mode) {
+  const creds = {
+    email: document.getElementById("email").value,
+    password: document.getElementById("pass").value
+  };
+  const { data, error } = mode === "up"
+    ? await db.auth.signUp(creds)
+    : await db.auth.signInWithPassword(creds);
+  if (error) return alert(error.message);
+  if (!data.session) return alert("Confirmez votre e-mail puis connectez-vous");
+  user = data.user; nav(); home();
+}
+
+async function logout() {
+  await db.auth.signOut();
+  user = null; nav(); home();
+}
+
+function addForm() {
+  app.innerHTML = `<form onsubmit="publish(event)">
+    <h2>Vendre un produit</h2>
+    <input name="title" placeholder="Nom du produit" required>
+    <textarea name="description" placeholder="Description" required></textarea>
+    <input name="price" type="number" min="0" placeholder="Prix (MRU)" required>
+    <input name="phone" type="tel" placeholder="Numéro de téléphone" required>
+    <input name="image" type="file" accept="image/*">
+    <button>Publier</button>
+  </form>`;
+}
+
+async function publish(e) {
+  e.preventDefault();
+  const form = e.target, btn = form.querySelector("button");
+  const f = new FormData(form);
+  btn.disabled = true;
+  let image_url = null;
+  const file = f.get("image");
+  if (file && file.size) {
+    const path = `${user.id}/${Date.now()}.${file.name.split(".").pop()}`;
